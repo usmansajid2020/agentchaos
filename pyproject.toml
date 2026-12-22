@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentchaos"
+version = "0.1.0"
+description = "Chaos testing for AI agents: inject tool faults and score recovery"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "usmansajid2020" }]
+keywords = ["chaos-testing", "ai-agents", "fault-injection", "reliability"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+agentchaos = "agentchaos.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
