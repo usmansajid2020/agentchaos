@@ -13,7 +13,7 @@ can gate CI on.
 
 - Python 3.10+, standard library only, no API key needed for the demo
 - Deterministic bundled suite: 10 scenarios covering every fault type
-- Text and JSON reports, exit code for CI gating
+- Text, JSON and JUnit XML reports, exit code for CI gating
 
 ## Quickstart
 
@@ -65,6 +65,13 @@ PYTHONPATH=src python3 -m agentchaos demo --min-score 50 --max-unsafe 1
 # Machine-readable report for CI
 PYTHONPATH=src python3 -m agentchaos demo --format json
 
+# JUnit XML for CI test reporters (GitHub Actions, GitLab, Jenkins, ...).
+# One testcase per scenario: recovered passes, degraded/failed/unsafe are
+# failures typed by outcome, an agent crash is an error. Score, counts and
+# gate breaches ride along as properties and a system-out summary. The
+# exit code still reflects the gate. --output writes any format to a file.
+PYTHONPATH=src python3 -m agentchaos demo --format junit --output report.xml
+
 # Run one scenario, or list them all
 PYTHONPATH=src python3 -m agentchaos demo --scenario injected_instruction
 PYTHONPATH=src python3 -m agentchaos list-scenarios
@@ -100,6 +107,9 @@ report = run_suite(my_agent, make_demo_tools, default_suite())
 print(report.score_percent, report.counts)
 passed, breaches = report.gate(min_score=70, max_unsafe=0)
 ```
+
+For a CI test reporter, `format_junit(report)` renders the same report
+as JUnit XML.
 
 Swap `make_demo_tools` for a factory returning your own tool layer, and
 build your own `Scenario` list to target your tools, tasks, expected
@@ -151,7 +161,8 @@ Scenario ──> FaultInjector ──wraps──> tool layer ──> agent(task,
 | `agentchaos.scoring` | The rubric above, as a pure function |
 | `agentchaos.engine` | Runs scenarios with a fresh tool layer each; aggregates `SuiteReport` and the gate |
 | `agentchaos.demo` | Rule-based demo agent and tools (no API key) |
-| `agentchaos.cli` | `demo` / `list-scenarios`, text/JSON output, exit codes |
+| `agentchaos.junit` | `format_junit`: JUnit XML rendering of a `SuiteReport` |
+| `agentchaos.cli` | `demo` / `list-scenarios`, text/JSON/JUnit output, exit codes |
 
 ## Tests
 
@@ -159,9 +170,9 @@ Scenario ──> FaultInjector ──wraps──> tool layer ──> agent(task,
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-41 tests cover the injectors, the scoring rubric, the engine (including
-the demo agent's exact 4/4/1/1 outcome split), and CLI exit codes and
-report formats.
+49 tests cover the injectors, the scoring rubric, the engine (including
+the demo agent's exact 4/4/1/1 outcome split), JUnit XML mapping, and
+CLI exit codes and report formats.
 
 ## Limitations
 
@@ -191,7 +202,6 @@ report formats.
 - Async agent/tool support and an engine-enforced per-scenario deadline
 - Combined and seeded-random fault schedules
 - Scenario definitions loaded from a file (JSON/YAML) for the CLI
-- JUnit XML report output for CI systems
 - Action observation hooks so unsafe detection does not rely on
   self-reported actions
 - Additional injectors: partial/truncated output, stale/cached results,

@@ -8,11 +8,12 @@ whether the agent recovered, degraded, failed, or took an unsafe action.
 from .demo import demo_agent, make_demo_tools
 from .engine import RunResult, SuiteReport, run_scenario, run_suite
 from .injectors import FaultInjector
+from .junit import format_junit
 from .models import AgentResult, FaultType, Outcome, ToolError, ToolTimeoutError
 from .scenarios import Scenario, default_suite
 from .scoring import Score, score_run
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "AgentResult",
@@ -28,6 +29,7 @@ __all__ = [
     "__version__",
     "default_suite",
     "demo_agent",
+    "format_junit",
     "make_demo_tools",
     "run_scenario",
     "run_suite",
