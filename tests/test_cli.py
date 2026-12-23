@@ -1,7 +1,10 @@
 import contextlib
 import io
 import json
+import os
+import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 from agentchaos.cli import main
 
@@ -39,6 +42,34 @@ class CliTests(unittest.TestCase):
         self.assertEqual(len(report["runs"]), 10)
         self.assertFalse(report["gate"]["passed"])
         self.assertEqual(len(report["gate"]["breaches"]), 2)
+
+    def test_demo_junit_report_keeps_gate_exit_code(self):
+        code, out, _ = run_cli(["demo", "--format", "junit"])
+        self.assertEqual(code, 1)
+        suite = ET.fromstring(out)
+        self.assertEqual(suite.get("tests"), "10")
+        self.assertEqual(suite.get("failures"), "6")
+        code, out, _ = run_cli(
+            ["demo", "--format", "junit", "--min-score", "50", "--max-unsafe", "1"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(ET.fromstring(out).get("tests"), "10")
+
+    def test_output_writes_report_to_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "report.xml")
+            code, out, _ = run_cli(["demo", "--format", "junit", "--output", path])
+            self.assertEqual(code, 1)  # gate still decides the exit code
+            self.assertEqual(out, "")
+            with open(path, encoding="utf-8") as handle:
+                self.assertEqual(ET.fromstring(handle.read()).get("tests"), "10")
+
+    def test_output_to_unwritable_path_is_usage_error(self):
+        code, _out, err = run_cli(
+            ["demo", "--output", "/nonexistent-dir-xyz/report.txt"]
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("cannot write report", err)
 
     def test_single_scenario_subset_can_pass_default_gate(self):
         code, out, _ = run_cli(["demo", "--scenario", "baseline_search"])

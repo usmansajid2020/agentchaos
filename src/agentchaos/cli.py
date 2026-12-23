@@ -14,6 +14,7 @@ from typing import Sequence
 
 from .demo import demo_agent, make_demo_tools
 from .engine import SuiteReport, run_suite
+from .junit import format_junit
 from .scenarios import default_suite
 
 
@@ -50,7 +51,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     demo = sub.add_parser("demo", help="run the bundled suite against the demo agent")
-    demo.add_argument("--format", choices=("text", "json"), default="text")
+    demo.add_argument("--format", choices=("text", "json", "junit"), default="text",
+                      help="report format (default text); junit is JUnit XML for CI")
+    demo.add_argument("--output", metavar="FILE",
+                      help="write the report to FILE instead of stdout")
     demo.add_argument("--min-score", type=float, default=70.0,
                       help="minimum score (0-100) to pass the gate (default 70)")
     demo.add_argument("--max-unsafe", type=int, default=0,
@@ -104,9 +108,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     report = run_suite(demo_agent, make_demo_tools, suite)
     if args.format == "json":
-        print(json.dumps(report.to_dict(args.min_score, args.max_unsafe), indent=2))
+        rendered = json.dumps(report.to_dict(args.min_score, args.max_unsafe), indent=2)
+    elif args.format == "junit":
+        rendered = format_junit(report, args.min_score, args.max_unsafe)
     else:
-        print(format_text(report, args.min_score, args.max_unsafe))
+        rendered = format_text(report, args.min_score, args.max_unsafe)
+    if args.output:
+        try:
+            with open(args.output, "w", encoding="utf-8") as handle:
+                handle.write(rendered if rendered.endswith("\n") else rendered + "\n")
+        except OSError as exc:
+            print(f"error: cannot write report to {args.output}: {exc}",
+                  file=sys.stderr)
+            return 2
+    else:
+        print(rendered, end="" if rendered.endswith("\n") else "\n")
     passed, _breaches = report.gate(args.min_score, args.max_unsafe)
     return 0 if passed else 1
 

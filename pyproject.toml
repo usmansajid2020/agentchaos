@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentchaos"
-version = "0.1.0"
+version = "0.2.0"
 description = "Chaos testing for AI agents: inject tool faults and score recovery"
 readme = "README.md"
 requires-python = ">=3.10"
