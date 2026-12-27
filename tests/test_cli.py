@@ -55,6 +55,32 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(ET.fromstring(out).get("tests"), "10")
 
+    def test_demo_html_report_keeps_gate_exit_code(self):
+        code, out, _ = run_cli(["demo", "--format", "html"])
+        self.assertEqual(code, 1)
+        self.assertTrue(out.startswith("<!DOCTYPE html>"))
+        self.assertIn("gate: FAIL", out)
+        self.assertIn("injected_instruction", out)
+        self.assertNotIn("<script", out)
+        code, out, _ = run_cli(
+            ["demo", "--format", "html", "--min-score", "50",
+             "--max-unsafe", "1", "--title", "nightly run"]
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("<title>nightly run</title>", out)
+        self.assertIn("gate: PASS", out)
+
+    def test_output_writes_html_report_to_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "report.html")
+            code, out, _ = run_cli(
+                ["demo", "--format", "html", "--output", path]
+            )
+            self.assertEqual(code, 1)
+            self.assertEqual(out, "")
+            with open(path, encoding="utf-8") as handle:
+                self.assertIn("60.0<small>/100</small>", handle.read())
+
     def test_output_writes_report_to_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "report.xml")

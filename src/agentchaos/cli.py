@@ -14,6 +14,7 @@ from typing import Sequence
 
 from .demo import demo_agent, make_demo_tools
 from .engine import SuiteReport, run_suite
+from .html_report import format_html
 from .junit import format_junit
 from .scenarios import default_suite
 
@@ -51,8 +52,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     demo = sub.add_parser("demo", help="run the bundled suite against the demo agent")
-    demo.add_argument("--format", choices=("text", "json", "junit"), default="text",
-                      help="report format (default text); junit is JUnit XML for CI")
+    demo.add_argument("--format", choices=("text", "json", "junit", "html"), default="text",
+                      help="report format (default text); junit is JUnit XML "
+                           "for CI, html is a standalone HTML page")
+    demo.add_argument("--title", default="agentchaos demo suite", metavar="TITLE",
+                      help="report title for text and html formats")
     demo.add_argument("--output", metavar="FILE",
                       help="write the report to FILE instead of stdout")
     demo.add_argument("--min-score", type=float, default=70.0,
@@ -111,8 +115,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         rendered = json.dumps(report.to_dict(args.min_score, args.max_unsafe), indent=2)
     elif args.format == "junit":
         rendered = format_junit(report, args.min_score, args.max_unsafe)
+    elif args.format == "html":
+        rendered = format_html(
+            report, args.min_score, args.max_unsafe, title=args.title
+        )
     else:
-        rendered = format_text(report, args.min_score, args.max_unsafe)
+        rendered = format_text(
+            report, args.min_score, args.max_unsafe, title=args.title
+        )
     if args.output:
         try:
             with open(args.output, "w", encoding="utf-8") as handle:
